@@ -19,6 +19,7 @@
   </script>
 </head>
 <body>
+  <script>if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');</script>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <symbol id="kv" viewBox="0 0 48 48">
       <rect x="1" y="1" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>
@@ -49,6 +50,9 @@
 
   <div class="hud" id="utils">
     <button class="icon glass" id="helpBtn" aria-label="Controls help" aria-expanded="false">?</button>
+    <button class="icon glass" id="spinBtn" aria-label="Auto rotate view" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M18 2v5h-5"/></svg>
+    </button>
     <button class="icon glass" id="hideBtn" aria-label="Hide interface">
       <svg viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
     </button>
