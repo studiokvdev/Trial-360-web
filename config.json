@@ -12,8 +12,11 @@
   "bounds": { "minX": -4.5, "maxX": 4.5, "minZ": -4.5, "maxZ": 4.5 },
   "walkableMeshes": ["Floor_Main"],
 
+  "spinSpeed": 0.18,
+  "collision": { "enabled": true, "radius": 0.25, "meshes": ["Wall_Main", "Col_", "Plinth"] },
+
   "cameraPresets": [
-    { "label": "01 · Main Living", "position": [0, 1.6, 3.8], "target": [0, 1.15, -1.2] },
+    { "label": "01 · Main Living", "position": [0, 1.6, 2.4], "target": [0, 1.15, -1.2] },
     { "label": "02 · Window Corner", "position": [-2.6, 1.6, 1.6], "target": [4, 1.4, -2.4] }
   ],
 
@@ -47,6 +50,14 @@
 
   "_materials": "target matches a mesh or object name by exact name or prefix. color is the swatch chip. Optional per group: repeat (tiling, used only when the model's mesh has no texture yet).",
   "materialGroups": [
+    {
+      "label": "Decor",
+      "type": "object",
+      "swatches": [
+        { "name": "Brass Knot", "color": "#C5A880", "object": "Decor_Knot" },
+        { "name": "Graphite Sphere", "color": "#3A3A40", "object": "Decor_Sphere" }
+      ]
+    },
     {
       "label": "Floor",
       "target": "Floor_Main",
