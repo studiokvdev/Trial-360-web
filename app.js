@@ -21,7 +21,7 @@ const velocity = new THREE.Vector3();
 const keys = new Set();
 const pointers = new Map();
 const joy = { id: null, x: 0, y: 0 };
-let pinch = 0;
+let pinch = 0, spinning = false, solids = [];
 const raycaster = new THREE.Raycaster();
 const textureLoader = new THREE.TextureLoader();
 const lightmapCache = new Map();
@@ -79,6 +79,9 @@ async function init() {
   if (config.cameraPresets?.length) goToPreset(0, true);
 
   await loadRoom();
+  const prefixes = config.collision?.meshes ?? [];
+  solids = [...new Set(prefixes.flatMap(findMeshes))];
+  findMeshes('Col_').forEach((m) => (m.material = new THREE.MeshBasicMaterial({ visible: false })));
   buildMaterialUI();
   setMode(config.lightingModes.default ?? 'day', true);
   renderer.setAnimationLoop(frame);
@@ -149,7 +152,8 @@ function buildFallbackRoom() {
     add(`Wall_Main_${i}`, wall, '#F2EFE9', [x, 1.6, z], r));
   add('Ceiling', new THREE.PlaneGeometry(10, 10).rotateX(Math.PI / 2), '#EDEAE3', [0, 3.2, 0]);
   add('Plinth', new THREE.BoxGeometry(.9, .8, .9), '#D8D2C7', [0, .4, -1.2]);
-  add('Object', new THREE.TorusKnotGeometry(.22, .07, 128, 20), '#C5A880', [0, 1.18, -1.2], 0, { metalness: .9, roughness: .28 });
+  add('Decor_Knot', new THREE.TorusKnotGeometry(.22, .07, 128, 20), '#C5A880', [0, 1.18, -1.2], 0, { metalness: .9, roughness: .28 });
+  add('Decor_Sphere', new THREE.SphereGeometry(.28, 48, 32), '#3A3A40', [0, 1.08, -1.2], 0, { roughness: .2 });
   add('Window', new THREE.PlaneGeometry(2.6, 2), '#ffffff', [4.99, 1.5, -2], -Math.PI / 2, { emissive: '#fff3df', emissiveIntensity: .7 });
   add('Cove', new THREE.BoxGeometry(8, .04, .04), '#000000', [0, 3.05, -4.95], 0, { emissive: '#FF9E44', emissiveIntensity: 1.5 });
   const grid = new THREE.GridHelper(10, 10, '#C5A880', '#C5A880');
@@ -169,6 +173,59 @@ function findMeshes(target) {
     }
   });
   return [...found];
+}
+
+/* ---------- collision ---------- */
+const isShown = (o) => !o || (o.visible && isShown(o.parent));
+
+/* First solid surface along a direction, tested at shin, waist and head height */
+function blocker(from, direction, distance) {
+  const active = solids.filter(isShown);
+  let nearest = null;
+  for (const height of [.35, 1, config.eyeHeight]) {
+    raycaster.set(new THREE.Vector3(from.x, height, from.z), direction);
+    raycaster.far = distance;
+    const hit = raycaster.intersectObjects(active, false)[0];
+    if (hit && (!nearest || hit.distance < nearest.distance)) nearest = hit;
+  }
+  raycaster.far = Infinity;
+  return nearest;
+}
+
+/* Removes the part of the velocity that points into a wall, so you slide along it */
+function collide(dt) {
+  if (config.collision?.enabled === false) return;
+  const radius = config.collision?.radius ?? .25;
+  for (let pass = 0; pass < 3; pass++) {
+    const speed = velocity.length();
+    if (speed < 1e-4) return;
+    const direction = velocity.clone().normalize();
+    const hit = blocker(camera.position, direction, speed * dt + radius);
+    if (!hit) return;
+    const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld).setY(0).normalize();
+    if (normal.dot(direction) > 0) normal.negate();
+    velocity.addScaledVector(normal, -velocity.dot(normal));
+  }
+  velocity.set(0, 0, 0);
+}
+
+/* Stops a floor-click glide short of anything in the way */
+function reachable(to) {
+  const offset = to.clone().sub(camera.position).setY(0);
+  const length = offset.length();
+  if (config.collision?.enabled === false || !length) return to;
+  const radius = config.collision?.radius ?? .25;
+  offset.normalize();
+  const hit = blocker(camera.position, offset, length + radius);
+  if (!hit) return to;
+  return camera.position.clone().addScaledVector(offset, Math.max(0, hit.distance - radius)).setY(to.y);
+}
+
+/* ---------- object options ---------- */
+function showOption(group, chosen) {
+  group.swatches.forEach((s) => scene.traverse((node) => {
+    if (node.name.startsWith(s.object)) node.visible = s === chosen;
+  }));
 }
 
 /* ---------- materials ---------- */
@@ -339,6 +396,11 @@ function buildUI() {
     toggleHelp(false);
     document.body.classList.add('hud-off');
   };
+  $('#spinBtn').onclick = () => {
+    spinning = !spinning;
+    tween = null;
+    $('#spinBtn').setAttribute('aria-pressed', spinning);
+  };
   $('#restore').onclick = () => document.body.classList.remove('hud-off');
 
   const root = document.documentElement;
@@ -353,9 +415,11 @@ function buildUI() {
 
 function buildMaterialUI() {
   config.materialGroups.forEach((group) => {
+    const isObject = group.type === 'object';
+    if (isObject && !group.swatches.some((s) => findMeshes(s.object).length)) return;
     const wrap = el('div', 'group');
     const text = el('div');
-    const finish = el('span', 'finish', isFallback ? group.swatches[0].name : 'As exported');
+    const finish = el('span', 'finish', isFallback || isObject ? group.swatches[0].name : 'As exported');
     text.append(el('span', 'label', group.label), finish);
     wrap.append(text);
     let selected = finish.textContent;
@@ -366,16 +430,17 @@ function buildMaterialUI() {
       button.style.backgroundColor = swatch.color;
       const img = new Image();
       img.onload = () => (button.style.backgroundImage = `url("${swatch.texture}")`);
-      img.src = swatch.texture;
+      if (swatch.texture) img.src = swatch.texture;
       button.onmouseenter = () => (finish.textContent = swatch.name);
       button.onmouseleave = () => (finish.textContent = selected);
       button.onclick = () => {
         selected = finish.textContent = swatch.name;
         wrap.querySelectorAll('.swatch').forEach((b) => b.classList.toggle('active', b === button));
-        swapMaterial(group, swatch);
+        if (isObject) showOption(group, swatch);
+        else swapMaterial(group, swatch);
       };
       wrap.append(button);
-      if (isFallback && i === 0) button.click();
+      if ((isFallback || isObject) && i === 0) button.click();
     });
     $('#materials').append(wrap);
   });
@@ -451,16 +516,33 @@ function bindControls() {
   canvas.tabIndex = 0;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+  const stopSpin = () => {
+    spinning = false;
+    $('#spinBtn').setAttribute('aria-pressed', false);
+  };
+  addEventListener('keydown', (e) => moveKeys.includes(e.code) && stopSpin());
+  canvas.addEventListener('pointerdown', stopSpin);
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     const touch = e.pointerType === 'touch';
     if (touch) document.body.classList.add('touch');
-    const isJoy = touch && joy.id === null && e.clientX < innerWidth * .4 && e.clientY > innerHeight * .4;
+    const ring = $('#joystick').getBoundingClientRect();
+    const centreX = ring.left + ring.width / 2, centreY = ring.top + ring.height / 2;
+    const onRing = touch && Math.hypot(e.clientX - centreX, e.clientY - centreY) < 80;
+    const isJoy = touch && joy.id === null && (onRing || (e.clientX < innerWidth * .4 && e.clientY > innerHeight * .4));
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: 0, isJoy });
     if (isJoy) {
       joy.id = e.pointerId;
-      Object.assign($('#joystick').style, { left: `${e.clientX - 56}px`, top: `${e.clientY - 56}px`, bottom: 'auto' });
+      const p = pointers.get(e.pointerId);
+      if (onRing) {
+        // Touching the resting ring works like a pad: below centre walks backward at once
+        Object.assign(p, { startX: centreX, startY: centreY, moved: 99 });
+        tween = null;
+        steer(p);
+      } else {
+        Object.assign($('#joystick').style, { left: `${e.clientX - 56}px`, top: `${e.clientY - 56}px`, bottom: 'auto' });
+      }
     }
     if (lookPointers().length === 2) {
       pinch = spread();
@@ -478,14 +560,10 @@ function bindControls() {
     p.x = e.clientX;
     p.y = e.clientY;
     p.moved = Math.max(p.moved, Math.hypot(p.x - p.startX, p.y - p.startY));
-    if (p.moved < 5) return;
+    if (p.moved < 5 && !p.isJoy) return;
     tween = null;
     if (p.isJoy) {
-      const jx = p.x - p.startX, jy = p.y - p.startY;
-      const k = Math.min(1, 45 / (Math.hypot(jx, jy) || 1));
-      joy.x = (jx * k) / 45;
-      joy.y = (jy * k) / 45;
-      $('#joystick i').style.transform = `translate(${jx * k}px, ${jy * k}px)`;
+      steer(p);
     } else if (lookPointers().length >= 2) {
       const next = spread();
       camera.fov = clamp(camera.fov - (next - pinch) * .1, 45, 75);
@@ -508,6 +586,14 @@ function bindControls() {
   });
 }
 
+function steer(p) {
+  const jx = p.x - p.startX, jy = p.y - p.startY;
+  const k = Math.min(1, 45 / (Math.hypot(jx, jy) || 1));
+  joy.x = (jx * k) / 45;
+  joy.y = (jy * k) / 45;
+  $('#joystick i').style.transform = `translate(${jx * k}px, ${jy * k}px)`;
+}
+
 const lookPointers = () => [...pointers.values()].filter((p) => !p.isJoy);
 const spread = () => {
   const [a, b] = lookPointers();
@@ -527,7 +613,7 @@ function release(e) {
   if (e.type === 'pointerup' && p.moved < 5) {
     $('#help').hidden = true;
     const point = floorPoint(e.clientX, e.clientY);
-    if (point) startTween(clampToBounds(new THREE.Vector3(point.x, config.eyeHeight, point.z)));
+    if (point) startTween(reachable(clampToBounds(new THREE.Vector3(point.x, config.eyeHeight, point.z))));
   }
 }
 
@@ -561,10 +647,12 @@ function frame(now) {
     if (wish.length() > 1) wish.normalize();
     velocity.lerp(wish.multiplyScalar(config.walkSpeed * boost), damp(10));
     if (velocity.lengthSq() > 1e-5) {
+      collide(dt);
       camera.position.addScaledVector(velocity, dt);
       clampToBounds(camera.position);
       camera.position.y += (config.eyeHeight - camera.position.y) * damp(8);
     }
+    if (spinning) targetYaw += (config.spinSpeed ?? .18) * dt;
     yaw += (targetYaw - yaw) * damp(16);
     pitch += (targetPitch - pitch) * damp(16);
     camera.rotation.set(pitch, yaw, 0);
