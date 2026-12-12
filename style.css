@@ -99,3 +99,7 @@ body.hud-off #joystick { opacity: 0; }
   #joystick { bottom: 210px; left: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+#spinBtn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+#materials { flex-wrap: wrap; justify-content: center; row-gap: 10px; }
+@media (max-width: 720px) { #brand { max-width: calc(100vw - 207px); } #brand .wordmark { letter-spacing: .14em; } }
