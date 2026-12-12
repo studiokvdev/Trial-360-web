@@ -1,0 +1,67 @@
+{
+  "_readme": "Edit this file per project. Keys starting with _ are notes and are ignored. Positions are metres in Three.js space: Y is up, and Blender +Y becomes -Z.",
+  "projectTitle": "THE ALABASTER RESIDENCE",
+  "projectSubtitle": "Interactive Architectural Walkthrough · Studio KV",
+  "modelPath": "assets/room.glb",
+
+  "eyeHeight": 1.6,
+  "walkSpeed": 3.2,
+  "fov": 62,
+  "lookSensitivity": 0.0032,
+  "invertDrag": false,
+  "bounds": { "minX": -4.5, "maxX": 4.5, "minZ": -4.5, "maxZ": 4.5 },
+  "walkableMeshes": ["Floor_Main"],
+
+  "cameraPresets": [
+    { "label": "01 · Main Living", "position": [0, 1.6, 3.8], "target": [0, 1.15, -1.2] },
+    { "label": "02 · Window Corner", "position": [-2.6, 1.6, 1.6], "target": [4, 1.4, -2.4] }
+  ],
+
+  "_lighting": "mode is 'lightmap' or 'meshGroup' (toggles Room_Day / Room_Evening). lightmaps example: { \"Floor_Main\": \"assets/textures/floor_day_lm.jpg\" } (needs a second UV map). cove is used by the demo room only.",
+  "lightingModes": {
+    "mode": "lightmap",
+    "default": "day",
+    "day": {
+      "exposure": 1.05,
+      "color": "#FFF8EE",
+      "background": "#CFC9BF",
+      "ambient": 0.9,
+      "directional": 1.2,
+      "environment": 0.4,
+      "cove": 0,
+      "lightmapIntensity": 1,
+      "lightmaps": {}
+    },
+    "evening": {
+      "exposure": 0.85,
+      "color": "#FF9E44",
+      "background": "#15110F",
+      "ambient": 0.35,
+      "directional": 0.3,
+      "environment": 0.14,
+      "cove": 14,
+      "lightmapIntensity": 1,
+      "lightmaps": {}
+    }
+  },
+
+  "_materials": "target matches a mesh or object name by exact name or prefix. color is the swatch chip. Optional per group: repeat (tiling, used only when the model's mesh has no texture yet).",
+  "materialGroups": [
+    {
+      "label": "Floor",
+      "target": "Floor_Main",
+      "swatches": [
+        { "name": "Smoked Oak", "color": "#8B6B4A", "texture": "assets/textures/floor_oak.jpg" },
+        { "name": "Calacatta Marble", "color": "#EAE6DF", "texture": "assets/textures/floor_marble.jpg" }
+      ]
+    },
+    {
+      "label": "Walls",
+      "target": "Wall_Main",
+      "swatches": [
+        { "name": "Warm Alabaster", "color": "#F2EFE9", "texture": "assets/textures/wall_alabaster.jpg" },
+        { "name": "Architectural Greige", "color": "#C8C2B8", "texture": "assets/textures/wall_greige.jpg" }
+      ]
+    }
+  ]
+}
