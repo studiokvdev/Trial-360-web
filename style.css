@@ -103,3 +103,38 @@ body.hud-off #joystick { opacity: 0; }
 #spinBtn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 #materials { flex-wrap: wrap; justify-content: center; row-gap: 10px; }
 @media (max-width: 720px) { #brand { max-width: calc(100vw - 207px); } #brand .wordmark { letter-spacing: .14em; } }
+
+/* ---------- compact layouts: phones (portrait) ---------- */
+@media (max-width: 720px) {
+  #dock { width: calc(100vw - 16px); max-width: 460px; gap: 6px; padding: 8px; border-radius: 20px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #materials { flex-wrap: nowrap; justify-content: flex-start; max-width: 100%; overflow-x: auto; gap: 14px; padding: 5px; scrollbar-width: none; }
+  #materials .group { flex: none; gap: 8px; }
+  .segment button { padding: 4px 14px; font-size: 10px; }
+  .swatch { width: 28px; height: 28px; }
+  .label { font-size: 9px; letter-spacing: .08em; }
+  #presets { bottom: calc(108px + env(safe-area-inset-bottom)); padding: 2px; }
+  #presets button { padding: 5px 11px; font-size: 11px; }
+  #brand p, #brand h1 { display: none; }
+  #brand { align-items: center; padding: 6px 10px 6px 6px; }
+  .icon { width: 34px; height: 34px; }
+  .icon svg { width: 16px; height: 16px; }
+  #joystick { bottom: calc(156px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- phones held sideways ---------- */
+@media (max-height: 500px) {
+  #brand { padding: 6px 10px 6px 6px; align-items: center; }
+  #brand .mark { width: 26px; height: 26px; }
+  #brand h1, #brand p { display: none; }
+  .icon { width: 34px; height: 34px; }
+  #dock { flex-direction: row; width: max-content; max-width: calc(100vw - 180px - env(safe-area-inset-left) - env(safe-area-inset-right)); gap: 10px; padding: 5px 12px; bottom: calc(6px + env(safe-area-inset-bottom)); }
+  #dock > .group { flex: none; }
+  #dock > .group .label, .finish { display: none; }
+  #materials { flex-wrap: nowrap; justify-content: flex-start; min-width: 0; overflow-x: auto; padding: 5px; gap: 12px; scrollbar-width: none; }
+  #materials .group { flex: none; padding: 0; border: 0; gap: 7px; }
+  .swatch { width: 26px; height: 26px; }
+  #presets { top: calc(8px + env(safe-area-inset-top)); bottom: auto; max-width: calc(100vw - 380px); width: max-content; min-width: 0; padding: 2px; }
+  #presets button { padding: 5px 10px; font-size: 11px; }
+  #status { top: calc(56px + env(safe-area-inset-top)); }
+  #joystick { left: calc(20px + env(safe-area-inset-left)); bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
